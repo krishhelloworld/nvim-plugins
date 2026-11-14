@@ -98,7 +98,7 @@ return {
 			-- FORMAT ON SAVE
 			-- =========================================
 			format_on_save = function(bufnr)
-				if vim.bo[bufnr].filetype == "markdown" then
+				if vim.bo[bufnr].filetype == "markdown" or vim.bo[bufnr].filetype == "python" then
 					return nil
 				end
 

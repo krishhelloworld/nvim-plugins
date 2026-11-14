@@ -1,7 +1,14 @@
 return {
 	"folke/flash.nvim",
 	event = "VeryLazy",
-	opts = {},
+	opts = {
+		-- Disable flash from taking over standard f/F/t/T motions if enabled by default
+		modes = {
+			char = {
+				enabled = false, -- Disabling flash's enhanced character motion mode restores native f/F/t/T behavior
+			},
+		},
+	},
 	keys = {
 		{
 			"zk",

@@ -1,130 +1,225 @@
 return {
-    -- for all git plugins 
+	-- ==========================================
+	-- FUGITIVE
+	-- ==========================================
 	{
 		"tpope/vim-fugitive",
-        config = function()
-            vim.keymap.set("n", "<leader>gg", "<cmd>tabnew | Git | only<cr>", { desc = "Fugitive fullscreen tab", })
 
-            local myFugitive = vim.api.nvim_create_augroup("myFugitive", {})
+		config = function()
+			-- Open Git status in a new tab
+			vim.keymap.set("n", "<M-g>g", function()
+				vim.cmd("tab Git")
+			end, {
+				desc = "Fugitive Git Status",
+			})
 
-            local autocmd = vim.api.nvim_create_autocmd
-            autocmd("BufWinEnter", {
-                group = myFugitive,
-                pattern = "*",
-                callback = function()
-                    if vim.bo.ft ~= "fugitive" then
-                        return
-                    end
+			-- Custom Fugitive keymaps
+			local myFugitive = vim.api.nvim_create_augroup("myFugitive", { clear = true })
 
-                    local bufnr = vim.api.nvim_get_current_buf()
-                    local opts = {buffer = bufnr, remap = false}
+			vim.api.nvim_create_autocmd("FileType", {
+				group = myFugitive,
+				pattern = "fugitive",
 
-                    vim.keymap.set("n", "<leader>P", function()
-                        vim.cmd.Git('push')
-                    end, opts)
+				callback = function(ev)
+					local opts = {
+						buffer = ev.buf,
+						remap = false,
+					}
 
-                    -- NOTE: rebase always
-                    vim.keymap.set("n", "<leader>p", function()
-                        vim.cmd.Git({'pull',  '--rebase'})
-                    end, opts)
+					-- Git Push
+					vim.keymap.set(
+						"n",
+						"<M-g>P",
+						function()
+							vim.cmd.Git("push")
+						end,
+						vim.tbl_extend("force", opts, {
+							desc = "Git Push",
+						})
+					)
 
-                    -- NOTE: easy set up branch that wasn't setup properly
-                    vim.keymap.set("n", "<leader>t", ":Git push -u origin ", opts);
-                end,
-            })
-        end,
-    },
+					-- Git Pull with Rebase
+					vim.keymap.set(
+						"n",
+						"<M-g>f",
+						function()
+							vim.cmd.Git({ "pull", "--rebase" })
+						end,
+						vim.tbl_extend("force", opts, {
+							desc = "Git Pull Rebase",
+						})
+					)
+
+					-- Set Upstream Branch
+					vim.keymap.set(
+						"n",
+						"<M-g>T",
+						":Git push -u origin ",
+						vim.tbl_extend("force", opts, {
+							desc = "Set Upstream Branch",
+						})
+					)
+				end,
+			})
+		end,
+	},
+
+	-- ==========================================
+	-- GITSIGNS
+	-- ==========================================
+
 	{
 		"lewis6991/gitsigns.nvim",
 		event = { "BufReadPre", "BufNewFile" },
-		opts = {
-			on_attach = function(bufnr)
-				local gs = package.loaded.gitsigns
 
-				local function map(mode, l, r, desc)
-					vim.keymap.set(mode, l, r, { buffer = bufnr, desc = desc })
+		opts = {
+			current_line_blame = false,
+
+			current_line_blame_opts = {
+				virt_text = true,
+				virt_text_pos = "eol",
+				delay = 300,
+				ignore_whitespace = false,
+			},
+
+			current_line_blame_formatter = "  <author>, <author_time:%d-%m-%Y> • <abbrev_sha>",
+
+			current_line_blame_formatter_nc = "  Not committed yet",
+
+			current_line_blame_format = "<author>, <author_time:%Y-%m-%d> • <summary>",
+
+			on_attach = function(bufnr)
+				local gs = require("gitsigns")
+
+				local function map(mode, lhs, rhs, desc)
+					vim.keymap.set(mode, lhs, rhs, {
+						buffer = bufnr,
+						desc = desc,
+						remap = false,
+					})
 				end
 
 				-- Navigation
 				map("n", "]h", gs.next_hunk, "Next Hunk")
-				map("n", "[h", gs.prev_hunk, "Prev Hunk")
+				map("n", "[h", gs.prev_hunk, "Previous Hunk")
 
-				-- Actions
-				map("n", "<leader>gs", gs.stage_hunk, "Stage hunk")
-				map("n", "<leader>gr", gs.reset_hunk, "Reset hunk")
+				-- Stage / Reset
+				map("n", "<M-g>s", gs.stage_hunk, "Stage Hunk")
+				map("n", "<M-g>r", gs.reset_hunk, "Reset Hunk")
 
-				map("v", "<leader>gs", function() -- stage selected hunk
-					gs.stage_hunk({ vim.fn.line("."), vim.fn.line("v") })
-				end, "Stage hunk")
-				map("v", "<leader>gr", function() -- reset selected hunk
-					gs.reset_hunk({ vim.fn.line("."), vim.fn.line("v") })
-				end, "Reset hunk")
+				-- Visual Stage / Reset
+				map("v", "<M-g>s", function()
+					gs.stage_hunk({
+						vim.fn.line("."),
+						vim.fn.line("v"),
+					})
+				end, "Stage Selected Hunk")
 
-				map("n", "<leader>gS", gs.stage_buffer, "Stage buffer") -- stage whole buffer
-				map("n", "<leader>gR", gs.reset_buffer, "Reset buffer") -- unstage whole buffer
-				map("n", "<leader>gu", gs.undo_stage_hunk, "Undo stage hunk")
-				map("n", "<leader>gp", gs.preview_hunk, "Preview hunk")
-				map("n", "<leader>gbl", function() gs.blame_line({ full = true }) end, "Blame line")
-				map("n", "<leader>gB", gs.toggle_current_line_blame, "Toggle line blame")
-				map("n", "<leader>gd", gs.diffthis, "Diff this")
-				map("n", "<leader>gD", function() gs.diffthis("~") end, "Diff this ~")
+				map("v", "<M-g>r", function()
+					gs.reset_hunk({
+						vim.fn.line("."),
+						vim.fn.line("v"),
+					})
+				end, "Reset Selected Hunk")
 
-				-- Text object
-				map({ "o", "x" }, "ih", ":<C-U>Gitsigns select_hunk<CR>", "Gitsigns select hunk")
+				-- Whole Buffer
+				map("n", "<M-g>S", gs.stage_buffer, "Stage Buffer")
+				map("n", "<M-g>R", gs.reset_buffer, "Reset Buffer")
+
+				-- Undo Stage
+				map("n", "<M-g>u", gs.undo_stage_hunk, "Undo Stage Hunk")
+
+				-- Preview
+				map("n", "<M-g>p", gs.preview_hunk, "Preview Hunk")
+
+				-- ==========================================
+				-- BLAME
+				-- ==========================================
+
+				-- Full Git Blame in a new tab
+				map("n", "<M-g>b", function()
+					vim.cmd("tab split")
+					vim.cmd("Git blame")
+				end, "Git Blame (New Tab)")
+
+				-- Toggle inline blame in current file
+				map("n", "<M-g>B", function()
+					gs.toggle_current_line_blame()
+				end, "Toggle Inline Blame")
+
+				-- Diff
+				map("n", "<M-g>d", gs.diffthis, "Diff This")
+
+				map("n", "<M-g>D", function()
+					gs.diffthis("~")
+				end, "Diff This ~")
+
+				-- Text Object
+				map({ "o", "x" }, "ih", ":<C-U>Gitsigns select_hunk<CR>", "Select Git Hunk")
 			end,
 		},
 	},
-    -- Lazy git 
-    {
-        "kdheepak/lazygit.nvim",
-        --NOTE: Trying out lazygit in Snacks nvim
-        enabled = false,
-        cmd = {
-            "LazyGit",
-            "LazyGitConfig",
-            "LazyGitCurrentFile",
-            "LazyGitFilter",
-            "LazyGitFilterCurrentFile",
-        },
-        -- window border thing
-        dependencies = {
-            "nvim-lua/plenary.nvim",
-        },
-        -- setting up with keys={} allows plugin to load when command runs at the start
-        keys = {
-            { "<leader>lg", "<cmd>LazyGit<cr>", desc = "Open lazy git" },
-        },
-    },
 
-    -- git worktree
-    {
-        "ThePrimeagen/git-worktree.nvim",
-        dependencies = {
-            "nvim-lua/plenary.nvim",
-            "nvim-telescope/telescope.nvim",
-        },
+	-- ==========================================
+	-- LAZYGIT
+	-- ==========================================
+	{
+		"kdheepak/lazygit.nvim",
 
-        config = function()
-            local gitworktree = require("git-worktree")
+		enabled = true,
 
-            gitworktree.setup()
+		cmd = {
+			"LazyGit",
+			"LazyGitConfig",
+			"LazyGitCurrentFile",
+			"LazyGitFilter",
+			"LazyGitFilterCurrentFile",
+		},
 
-            require("telescope").load_extension("git_worktree")
+		dependencies = {
+			"nvim-lua/plenary.nvim",
+		},
 
-            -- HACK: by default
-            -- <Enter> - switches to that worktree
-            -- <c-d> - deletes that worktree
-            -- <c-f> - toggles forcing of the next deletion
+		keys = {
+			{
+				"<leader>lg",
+				"<cmd>LazyGit<cr>",
+				desc = "Open LazyGit",
+			},
+		},
+	},
 
-            -- Create new worktree
-            vim.keymap.set("n", "<leader>wl", function()
-                require("telescope").extensions.git_worktree.git_worktrees()
-            end, { desc = "list Git Worktree" })
+	-- ==========================================
+	-- GIT WORKTREE
+	-- ==========================================
+	{
+		"ThePrimeagen/git-worktree.nvim",
 
-            -- Switch/list worktrees
-            vim.keymap.set("n", "<leader>wc", function()
-                require("telescope").extensions.git_worktree.create_git_worktree()
-            end, { desc = "Create Git Worktree Branches" })
-        end,
-    }
+		dependencies = {
+			"nvim-lua/plenary.nvim",
+			"nvim-telescope/telescope.nvim",
+		},
+
+		config = function()
+			local gitworktree = require("git-worktree")
+
+			gitworktree.setup()
+
+			require("telescope").load_extension("git_worktree")
+
+			-- List Git Worktrees
+			vim.keymap.set("n", "<leader>wl", function()
+				require("telescope").extensions.git_worktree.git_worktrees()
+			end, {
+				desc = "List Git Worktrees",
+			})
+
+			-- Create Git Worktree
+			vim.keymap.set("n", "<leader>wc", function()
+				require("telescope").extensions.git_worktree.create_git_worktree()
+			end, {
+				desc = "Create Git Worktree",
+			})
+		end,
+	},
 }
