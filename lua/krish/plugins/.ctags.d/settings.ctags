@@ -1,0 +1,5 @@
+--recurse=yes
+--exclude=node_modules
+--exclude=.git
+--exclude=dist
+--exclude=build

@@ -414,7 +414,7 @@ return {
 
 				return languages
 			end
-			require("krish.plugins.snacks_image_size").setup()
+			require("krish.utils.snacks_image_size").setup()
 		end,
 		-- Preserve existing keymaps and add new ones separately
 		keys = {

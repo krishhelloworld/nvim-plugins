@@ -86,7 +86,7 @@ return {
 					-- { "fileformat" },
 					{ "filetype" },
 					function()
-						return require("krish.plugins.stopwatch").statusline()
+						return require("krish.utils.stopwatch").statusline()
 					end,
 				},
 			},

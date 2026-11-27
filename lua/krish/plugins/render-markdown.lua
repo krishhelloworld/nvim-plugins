@@ -6,7 +6,8 @@ return {
 		"nvim-tree/nvim-web-devicons",
 	},
 	---@module 'render-markdown'
-	ft = { "markdown", "norg", "rmd", "org" },
+	ft = { "markdown", "norg", "rmd", "org", "ipynb" },
+
 	init = function()
 		-- Define colors
 		local color1_bg = "#ff757f"
@@ -43,6 +44,10 @@ return {
 	end,
 
 	opts = {
+		file_types = {
+			"markdown",
+			"ipynb",
+		},
 		-- LaTeX / math
 		latex = {
 			enabled = true,
@@ -116,6 +121,6 @@ return {
 	},
 	config = function(_, opts)
 		require("render-markdown").setup(opts)
-		require("krish.plugins.markdown-spoiler").setup()
+		require("krish.utils.markdown-spoiler").setup()
 	end,
 }

@@ -95,7 +95,7 @@ function M.reset()
 end
 
 function M.setup()
-	vim.o.statusline = "%f %h%m%r %= %{luaeval(\"require('krish.plugins.stopwatch').statusline()\")} %l:%c %p%%"
+	vim.o.statusline = "%f %h%m%r %= %{luaeval(\"require('krish.utils.stopwatch').statusline()\")} %l:%c %p%%"
 	vim.keymap.set("n", "<leader>sw", M.toggle, {
 		desc = "Stopwatch Start/Pause",
 	})
